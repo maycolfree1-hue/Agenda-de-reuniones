@@ -1038,9 +1038,20 @@ $('loginForm').addEventListener('submit', async e => {
 });
 window.logout = function () { signOut(auth); };
 
-// Versión sin login: entra directo y sincroniza
-document.body.classList.add('authed');
-startSync();
+// Con login: la agenda solo se muestra si hay sesión iniciada
+onAuthStateChanged(auth, user => {
+    if (user) {
+        document.body.classList.add('authed');
+        document.body.classList.remove('needlogin');
+        $('logoutBtn').style.display = 'block';
+        startSync();
+    } else {
+        document.body.classList.remove('authed');
+        document.body.classList.add('needlogin');
+        $('logoutBtn').style.display = 'none';
+        stopSync();
+    }
+});
 
 /* ---------- exponer funciones usadas en onclick ---------- */
 Object.assign(window, { setView, changeWeek, goToday, renderList, toggleEvent, quickBook });
