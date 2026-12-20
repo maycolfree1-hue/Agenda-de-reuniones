@@ -628,20 +628,29 @@ function renderStats() {
     const todayKey = dateKey(now);
     const ws = mondayOf(now);
     const we = new Date(ws); we.setDate(we.getDate() + 7);
-    let today = 0, week = 0, pend = 0, debt = 0;
+    let today = 0, week = 0, pend = 0, debtCents = 0;
+    const seen = new Set();
     meetings.forEach(m => {
+        if (seen.has(m.id)) return;
+        seen.add(m.id);
         if (isActive(m)) {
             if (m.date === todayKey) today++;
             const d = parseKey(m.date);
             if (d >= ws && d < we) week++;
             if (m.status === 'pendiente' && startDT(m) >= now) pend++;
-            debt += Math.max(0, (parseFloat(m.amount) || 0) - (parseFloat(m.paid) || 0));
+            // Por cobrar: solo reuniones vigentes (no reprogramadas ni "no asistió", para no duplicar montos).
+            // Se suma en céntimos para evitar errores de decimales.
+            if (m.status !== 'reprogramada' && m.status !== 'noasistio') {
+                const total = Math.round((parseFloat(m.amount) || 0) * 100);
+                const pagado = Math.round((parseFloat(m.paid) || 0) * 100);
+                debtCents += Math.max(0, total - pagado);
+            }
         }
     });
     $('statToday').innerText = today;
     $('statWeek').innerText = week;
     $('statPendingConf').innerText = pend;
-    $('statDebt').innerText = money(debt);
+    $('statDebt').innerText = money(debtCents / 100);
 }
 
 /* ---------- vista semanal ---------- */
